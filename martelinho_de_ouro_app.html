@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="h-full bg-gray-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Martelinho de Ouro App</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .loading-overlay {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            z-index: 100;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #3b82f6;
+            animation: spin 1s ease infinite;
+        }
+    </style>
+</head>
+<body class="h-full">
+    <div id="loading" class="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+    
+    <div id="app" class="hidden min-h-full flex flex-col items-center p-4 sm:p-6 bg-gray-100">
+        <div class="w-full max-w-4xl">
+            <header class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2 text-center">Martelinho de Ouro</h1>
+                <p class="text-gray-600 text-center text-sm sm:text-base">Controle seus serviços, custos e finanças de forma simples.</p>
+            </header>
+
+            <!-- Tabs Navigation -->
+            <nav class="bg-white rounded-xl shadow-lg p-2 mb-6 flex flex-wrap justify-center sm:justify-between items-center space-x-0 sm:space-x-4 space-y-2 sm:space-y-0">
+                <button id="tab-servicos" class="tab-button w-full sm:w-auto px-4 py-2 text-center text-sm font-semibold rounded-lg transition-all duration-300 bg-blue-500 text-white shadow-md hover:bg-blue-600">Serviços</button>
+                <button id="tab-custos" class="tab-button w-full sm:w-auto px-4 py-2 text-center text-sm font-semibold rounded-lg transition-all duration-300 text-gray-700 bg-gray-200 hover:bg-gray-300">Custos Fixos</button>
+                <button id="tab-dashboard" class="tab-button w-full sm:w-auto px-4 py-2 text-center text-sm font-semibold rounded-lg transition-all duration-300 text-gray-700 bg-gray-200 hover:bg-gray-300">Dashboard</button>
+            </nav>
+            
+            <main>
+                <!-- Serviços Tab Content -->
+                <div id="content-servicos" class="tab-content active bg-white rounded-xl shadow-lg p-6 mb-6">
+                    <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-4">Lançar Novo Serviço</h2>
+                    <form id="servico-form" class="space-y-4">
+                        <div class="flex flex-col">
+                            <label for="carro" class="block text-sm font-medium text-gray-700 mb-1">Carro</label>
+                            <input type="text" id="carro" name="carro" placeholder="Ex: Corsa Hatch 2010" required class="p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                        </div>
+                        <div class="flex flex-col">
+                            <label for="valor" class="block text-sm font-medium text-gray-700 mb-1">Valor (R$)</label>
+                            <input type="number" id="valor" name="valor" step="0.01" required class="p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                        </div>
+                        <div class="flex flex-col">
+                            <label for="pagamento" class="block text-sm font-medium text-gray-700 mb-1">Forma de Pagamento</label>
+                            <select id="pagamento" name="pagamento" required class="p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                                <option value="Dinheiro">Dinheiro</option>
+                                <option value="Pix">Pix</option>
+                                <option value="Cartão de Débito">Cartão de Débito</option>
+                                <option value="Cartão de Crédito">Cartão de Crédito</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-blue-500 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-600 transition-colors shadow-md">Adicionar Serviço</button>
+                    </form>
+                    
+                    <div id="message-box" class="mt-4 p-3 rounded-lg text-sm text-center font-medium hidden"></div>
+
+                    <h3 class="text-lg sm:text-xl font-bold text-gray-800 mt-8 mb-4">Serviços Lançados</h3>
+                    <div class="overflow-x-auto rounded-lg shadow-md">
+                        <table class="min-w-full bg-white rounded-lg border border-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider rounded-tl-lg">Data</th>
+                                    <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Carro</th>
+                                    <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor</th>
+                                    <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pagamento</th>
+                                    <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider rounded-tr-lg">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="servicos-table-body" class="divide-y divide-gray-200">
+                                <!-- Service items will be added here dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Custos Fixos Tab Content -->
+                <div id="content-custos" class="tab-content bg-white rounded-xl shadow-lg p-6 mb-6">
+                    <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-4">Adicionar Custo Fixo</h2>
+                    <form id="custo-form" class="space-y-4">
+                        <div class="flex flex-col">
+                            <label for="descricao" class="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
+                            <input type="text" id="descricao" name="descricao" placeholder="Ex: Aluguel" required class="p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                        </div>
+                        <div class="flex flex-col">
+                            <label for="valor-custo" class="block text-sm font-medium text-gray-700 mb-1">Valor (R$)</label>
+                            <input type="number" id="valor-custo" name="valor-custo" step="0.01" required class="p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                        </div>
+                        <button type="submit" class="w-full bg-blue-500 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-600 transition-colors shadow-md">Adicionar Custo</button>
+                    </form>
+
+                    <h3 class="text-lg sm:text-xl font-bold text-gray-800 mt-8 mb-4">Custos Fixos Lançados</h3>
+                    <div class="overflow-x-auto rounded-lg shadow-md">
+                        <table class="min-w-full bg-white rounded-lg border border-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider rounded-tl-lg">Descrição</th>
+                                    <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor</th>
+                                    <th class="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider rounded-tr-lg">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="custos-table-body" class="divide-y divide-gray-200">
+                                <!-- Fixed cost items will be added here dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Dashboard Tab Content -->
+                <div id="content-dashboard" class="tab-content bg-white rounded-xl shadow-lg p-6 mb-6">
+                    <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-4">Resumo do Negócio</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <!-- Card: Serviços Prestados -->
+                        <div class="bg-gray-50 p-6 rounded-xl border border-gray-200 text-center shadow-md">
+                            <p class="text-sm font-medium text-gray-500">Serviços Prestados</p>
+                            <p id="total-servicos" class="text-3xl sm:text-4xl font-bold text-blue-600 mt-2">0</p>
+                        </div>
+                        <!-- Card: Faturamento Bruto -->
+                        <div class="bg-gray-50 p-6 rounded-xl border border-gray-200 text-center shadow-md">
+                            <p class="text-sm font-medium text-gray-500">Faturamento Bruto</p>
+                            <p id="faturamento-bruto" class="text-3xl sm:text-4xl font-bold text-green-600 mt-2">R$ 0,00</p>
+                        </div>
+                        <!-- Card: Ticket Médio -->
+                        <div class="bg-gray-50 p-6 rounded-xl border border-gray-200 text-center shadow-md">
+                            <p class="text-sm font-medium text-gray-500">Ticket Médio</p>
+                            <p id="ticket-medio" class="text-3xl sm:text-4xl font-bold text-yellow-600 mt-2">R$ 0,00</p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+        <footer class="text-center text-gray-500 text-xs mt-4">
+            <p>&copy; 2024 Martelinho App. Todos os direitos reservados.</p>
+            <p id="user-id" class="mt-2 text-gray-400 text-[10px]"></p>
+        </footer>
+    </div>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Enable debug logging for Firestore
+        setLogLevel('Debug');
+        
+        // Firestore variables
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        
+        let userId = '';
+
+        // UI elements
+        const loadingScreen = document.getElementById('loading');
+        const appContent = document.getElementById('app');
+        const userIdDisplay = document.getElementById('user-id');
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const servicoForm = document.getElementById('servico-form');
+        const custosForm = document.getElementById('custo-form');
+        const servicosTableBody = document.getElementById('servicos-table-body');
+        const custosTableBody = document.getElementById('custos-table-body');
+        const totalServicosDisplay = document.getElementById('total-servicos');
+        const faturamentoBrutoDisplay = document.getElementById('faturamento-bruto');
+        const ticketMedioDisplay = document.getElementById('ticket-medio');
+        const messageBox = document.getElementById('message-box');
+
+        // Helper function to show a message
+        function showMessage(text, type = 'info') {
+            messageBox.textContent = text;
+            messageBox.className = 'mt-4 p-3 rounded-lg text-sm text-center font-medium'; // Reset classes
+            if (type === 'success') {
+                messageBox.classList.add('bg-green-100', 'text-green-800');
+            } else if (type === 'error') {
+                messageBox.classList.add('bg-red-100', 'text-red-800');
+            } else {
+                messageBox.classList.add('bg-blue-100', 'text-blue-800');
+            }
+            messageBox.classList.remove('hidden');
+        }
+
+        // Helper function to format currency
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+        }
+
+        // Handle tab switching
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                tabButtons.forEach(btn => {
+                    btn.classList.remove('bg-blue-500', 'text-white', 'shadow-md', 'hover:bg-blue-600');
+                    btn.classList.add('bg-gray-200', 'text-gray-700', 'hover:bg-gray-300');
+                });
+                button.classList.add('bg-blue-500', 'text-white', 'shadow-md', 'hover:bg-blue-600');
+                button.classList.remove('bg-gray-200', 'text-gray-700', 'hover:bg-gray-300');
+
+                tabContents.forEach(content => content.classList.remove('active'));
+                const targetId = button.id.replace('tab-', 'content-');
+                document.getElementById(targetId).classList.add('active');
+            });
+        });
+
+        // Add Service function
+        async function addServico(event) {
+            event.preventDefault();
+            try {
+                const data = {
+                    carro: servicoForm.carro.value,
+                    valor: parseFloat(servicoForm.valor.value),
+                    pagamento: servicoForm.pagamento.value,
+                    data: new Date(),
+                };
+                
+                await addDoc(collection(db, `artifacts/${appId}/users/${userId}/services`), data);
+                
+                servicoForm.reset();
+                showMessage('Serviço adicionado com sucesso!', 'success');
+            } catch (error) {
+                console.error("Erro ao adicionar serviço: ", error);
+                showMessage('Erro ao adicionar serviço.', 'error');
+            }
+        }
+
+        // Delete Service function
+        async function deleteServico(docId) {
+            try {
+                await deleteDoc(doc(db, `artifacts/${appId}/users/${userId}/services`, docId));
+                showMessage('Serviço excluído com sucesso!', 'success');
+            } catch (error) {
+                console.error("Erro ao excluir serviço: ", error);
+                showMessage('Erro ao excluir serviço.', 'error');
+            }
+        }
+
+        // Add Fixed Cost function
+        async function addCusto(event) {
+            event.preventDefault();
+            try {
+                const data = {
+                    descricao: custosForm.descricao.value,
+                    valor: parseFloat(custosForm.valor_custo.value),
+                    data: new Date(),
+                };
+                
+                await addDoc(collection(db, `artifacts/${appId}/users/${userId}/fixed_costs`), data);
+                
+                custosForm.reset();
+                showMessage('Custo fixo adicionado com sucesso!', 'success');
+            } catch (error) {
+                console.error("Erro ao adicionar custo fixo: ", error);
+                showMessage('Erro ao adicionar custo fixo.', 'error');
+            }
+        }
+
+        // Delete Fixed Cost function
+        async function deleteCusto(docId) {
+            try {
+                await deleteDoc(doc(db, `artifacts/${appId}/users/${userId}/fixed_costs`, docId));
+                showMessage('Custo fixo excluído com sucesso!', 'success');
+            } catch (error) {
+                console.error("Erro ao excluir custo fixo: ", error);
+                showMessage('Erro ao excluir custo fixo.', 'error');
+            }
+        }
+
+        // Set up real-time listeners on authentication change
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                userId = user.uid;
+                userIdDisplay.textContent = `ID do Usuário: ${userId}`;
+                loadingScreen.classList.add('hidden');
+                appContent.classList.remove('hidden');
+
+                // Real-time listener for Services
+                onSnapshot(collection(db, `artifacts/${appId}/users/${userId}/services`), (snapshot) => {
+                    const servicos = [];
+                    let totalValor = 0;
+                    servicosTableBody.innerHTML = ''; // Clear table before adding new data
+                    
+                    snapshot.forEach((doc) => {
+                        const data = doc.data();
+                        servicos.push(data);
+                        totalValor += data.valor;
+
+                        const row = document.createElement('tr');
+                        row.className = 'bg-white hover:bg-gray-50';
+                        row.innerHTML = `
+                            <td class="py-2 px-4 text-sm text-gray-800">${data.data.toDate().toLocaleDateString()}</td>
+                            <td class="py-2 px-4 text-sm text-gray-800">${data.carro}</td>
+                            <td class="py-2 px-4 text-sm text-gray-800 font-medium">${formatCurrency(data.valor)}</td>
+                            <td class="py-2 px-4 text-sm text-gray-800">${data.pagamento}</td>
+                            <td class="py-2 px-4 text-sm">
+                                <button onclick="deleteServico('${doc.id}')" class="text-red-500 hover:text-red-700 transition-colors">Excluir</button>
+                            </td>
+                        `;
+                        servicosTableBody.appendChild(row);
+                    });
+
+                    // Update Dashboard
+                    totalServicosDisplay.textContent = servicos.length;
+                    faturamentoBrutoDisplay.textContent = formatCurrency(totalValor);
+                    const ticketMedio = servicos.length > 0 ? totalValor / servicos.length : 0;
+                    ticketMedioDisplay.textContent = formatCurrency(ticketMedio);
+                });
+
+                // Real-time listener for Fixed Costs
+                onSnapshot(collection(db, `artifacts/${appId}/users/${userId}/fixed_costs`), (snapshot) => {
+                    custosTableBody.innerHTML = ''; // Clear table
+                    snapshot.forEach((doc) => {
+                        const data = doc.data();
+                        const row = document.createElement('tr');
+                        row.className = 'bg-white hover:bg-gray-50';
+                        row.innerHTML = `
+                            <td class="py-2 px-4 text-sm text-gray-800">${data.descricao}</td>
+                            <td class="py-2 px-4 text-sm text-gray-800 font-medium">${formatCurrency(data.valor)}</td>
+                            <td class="py-2 px-4 text-sm">
+                                <button onclick="deleteCusto('${doc.id}')" class="text-red-500 hover:text-red-700 transition-colors">Excluir</button>
+                            </td>
+                        `;
+                        custosTableBody.appendChild(row);
+                    });
+                });
+            } else {
+                console.log("No user signed in.");
+                userId = crypto.randomUUID(); // Fallback to a random ID
+                try {
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                } catch (error) {
+                    console.error("Erro ao autenticar: ", error);
+                    loadingScreen.classList.add('hidden');
+                    showMessage("Não foi possível autenticar. Tente novamente mais tarde.", 'error');
+                }
+            }
+        });
+        
+        // Add form submit handlers
+        servicoForm.addEventListener('submit', addServico);
+        custosForm.addEventListener('submit', addCusto);
+
+        // Make delete functions available globally for onclick events
+        window.deleteServico = deleteServico;
+        window.deleteCusto = deleteCusto;
+    </script>
+</body>
+</html>
